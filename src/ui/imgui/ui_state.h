@@ -41,6 +41,11 @@ struct UiState
     enum class e_theme : uint32_t { DARK, LIGHT, CLASSIC, NUM_THEMES };
 
     /**
+     * @brief Pages reachable from the sidebar navigation.
+     */
+    enum class e_page : uint32_t { SETTINGS, ABOUT };
+
+    /**
      * @brief Number of UI Themes.
      */
     static constexpr uint32_t NUM_THEMES =
@@ -78,6 +83,7 @@ struct UiState
     int window_width = 0;
     int window_height = 0;
     e_theme theme = e_theme::DARK;
+    e_page page = e_page::SETTINGS;
     std::string str_theme = "Undefined";
     std::string footbar_right_text = "Undefined";
     std::vector<Font> fonts;

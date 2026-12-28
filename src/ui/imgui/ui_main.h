@@ -4,6 +4,9 @@
  * @details This component defines the application main UI to be shown with
  *          Dear ImGui. It reads the functional core state and calls core
  *          actions; the core does not know about this class.
+ * @details Layout: a menu bar, a left sidebar with page navigation and a
+ *          content area that shows the selected page (Settings or About),
+ *          and a full-width footbar below both, always visible.
  */
 
 #pragma once
@@ -92,9 +95,38 @@ class MainUI
     bool set_font(const char* name, const UiState::e_font_type type);
 
     /**
-     * @brief Draw Main UI Content region.
+     * @brief Draw the menu bar (File > Exit, Help > About).
      */
-    void draw_content();
+    void draw_menu_bar();
+
+    /**
+     * @brief Draw the left sidebar (brand, navigation, exit, version/FPS).
+     * @param height Height of the sidebar, above the footbar.
+     */
+    void draw_sidebar(float height);
+
+    /**
+     * @brief Draw one full-width sidebar navigation button.
+     * @param label Button label.
+     * @param page Page selected by this button.
+     */
+    void draw_nav_button(const char* label, UiState::e_page page);
+
+    /**
+     * @brief Draw the content area with the currently selected page.
+     * @param height Height of the content area, above the footbar.
+     */
+    void draw_page(float height);
+
+    /**
+     * @brief Draw the Settings page.
+     */
+    void draw_settings_page();
+
+    /**
+     * @brief Draw the About page.
+     */
+    void draw_about_page();
 
     /**
      * @brief Draw Main UI Footbar.
@@ -102,14 +134,14 @@ class MainUI
     void draw_footbar();
 
     /**
-     * @brief Draw the exit pop-up window.
+     * @brief Draw the exit confirmation pop-up window.
      */
     void draw_exit_popup();
 
     /**
-     * @brief Change UI Theme.
+     * @brief Apply the style metrics and the colors of the current theme.
      */
-    void change_theme();
+    void apply_theme();
 };
 
 /*****************************************************************************/
