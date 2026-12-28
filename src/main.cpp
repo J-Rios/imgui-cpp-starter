@@ -3,7 +3,10 @@
  * @author  Jose Miguel Rios Rubio <jrios.github@gmail.com>
  * @date    2025-12-03
  * @version 1.0.0
- * @brief   Dear Imgui project main file.
+ * @brief   Application entry point and composition root.
+ * @details Creates the functional core and the selected UI frontend, and
+ *          connects them. To use another UI framework, replace the frontend
+ *          created here (and its CMake target); the core does not change.
  */
 
 /*****************************************************************************/
@@ -11,13 +14,18 @@
 /* Libraries */
 
 // Standard Libraries
+#include <cstdio>
 #include <cstring>
 #include <iostream>
+#include <string>
 
-// Auxiliary Libraries
-#include "app.h"
-#include "imgui_demo.h"
+// Core
+#include "application.h"
 #include "project_info.h"
+
+// UI
+#include "imgui_demo.h"
+#include "imgui_user_interface.h"
 
 /*****************************************************************************/
 
@@ -25,8 +33,6 @@
 
 int main(int argc, char* argv[])
 {
-    (void)(argc);
-    (void)(argv);
     int return_code = 0;
     bool run_demo = false;
 
@@ -49,8 +55,9 @@ int main(int argc, char* argv[])
     else
     {
         std::printf("Running Imgui User App\n");
-        static App app(project_info);
-        return_code = app.run();
+        Application application(project_info);
+        ImGuiUserInterface ui(application);
+        return_code = ui.run();
     }
 
     return return_code;

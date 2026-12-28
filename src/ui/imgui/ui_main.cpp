@@ -15,6 +15,9 @@
 // Class Header
 #include "ui_main.h"
 
+// Auxiliary Libraries
+#include "ui_state.h"
+
 // Standard Libraries
 #include <cstring>
 
@@ -35,28 +38,18 @@ static constexpr float FONT_TEXT_SIZE = 14.0f;
 
 /*****************************************************************************/
 
-/* Factory Simple */
-
-IUI* CreateMainUI(AppContext& app_context, AppState& app_state)
-{
-    static MainUI ui(app_context, app_state);
-    return &ui;
-}
-
-/*****************************************************************************/
-
 /* Public Methods */
 
 void MainUI::setup()
 {
-    AppState::Font font_load;
+    UiState::Font font_load;
 
-    context.io = &(ImGui::GetIO());
-    context.style = &(ImGui::GetStyle());
+    imgui_io = &(ImGui::GetIO());
+    style = &(ImGui::GetStyle());
 
-    // context.io->ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    // context.io->ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    // context.io->ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+    // imgui_io->ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    // imgui_io->ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    // imgui_io->ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
     // Default Font setup
     const float default_font_size = 18.0f;
@@ -65,9 +58,9 @@ void MainUI::setup()
     font_cfg.OversampleH = 3;
     font_cfg.OversampleV = 3;
     font_load.name = "Default";
-    font_load.type = AppState::e_font_type::TEXT;
-    font_load.imgui = context.io->Fonts->AddFontDefault();
-    context.io->FontDefault = font_load.imgui;
+    font_load.type = UiState::e_font_type::TEXT;
+    font_load.imgui = imgui_io->Fonts->AddFontDefault();
+    imgui_io->FontDefault = font_load.imgui;
 
     // Load Custom Fonts
     for (std::size_t i = 0U; i < binary_fonts.count(); ++i)
@@ -78,19 +71,19 @@ void MainUI::setup()
             font_load.bin = font;
             font_load.name = font->name;
 
-            font_load.type = AppState::e_font_type::H1;
+            font_load.type = UiState::e_font_type::H1;
             font_load.imgui = add_font(font->data, font->size, FONT_H1_SIZE);
             state.fonts.emplace_back(font_load);
 
-            font_load.type = AppState::e_font_type::H2;
+            font_load.type = UiState::e_font_type::H2;
             font_load.imgui = add_font(font->data, font->size, FONT_H2_SIZE);
             state.fonts.emplace_back(font_load);
 
-            font_load.type = AppState::e_font_type::H3;
+            font_load.type = UiState::e_font_type::H3;
             font_load.imgui = add_font(font->data, font->size, FONT_H3_SIZE);
             state.fonts.emplace_back(font_load);
 
-            font_load.type = AppState::e_font_type::TEXT;
+            font_load.type = UiState::e_font_type::TEXT;
             font_load.imgui = add_font(font->data, font->size, FONT_TEXT_SIZE);
             state.fonts.emplace_back(font_load);
         }
@@ -128,14 +121,14 @@ void MainUI::setup()
 
     // When viewports are enabled we tweak WindowRounding/WindowBg so
     // platform windows can look identical to regular ones
-    if (context.io->ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
+    if (imgui_io->ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
     {
-        context.style->WindowRounding = 0.0f;
-        context.style->Colors[ImGuiCol_WindowBg].w = 1.0f;
+        style->WindowRounding = 0.0f;
+        style->Colors[ImGuiCol_WindowBg].w = 1.0f;
     }
 }
 
-bool MainUI::set_font(const char* name, const AppState::e_font_type type)
+bool MainUI::set_font(const char* name, const UiState::e_font_type type)
 {
     bool font_found = false;
 
@@ -163,18 +156,21 @@ void MainUI::draw()
 {
     /* Main UI Window */
 
-    using e_font_type = AppState::e_font_type;
+    using e_font_type = UiState::e_font_type;
+
+    // Update the theme name text
+    state.update_theme_text();
 
     // Get current FPS
     state.fps = ImGui::GetIO().Framerate;
 
     // Get current used Imgui style
-    context.style = &(ImGui::GetStyle());
+    style = &(ImGui::GetStyle());
 
     const bool text_font_pushed = set_font(
         state.font_names[state.selected_font], e_font_type::TEXT);
     ImGui::SetNextWindowPos(ImVec2(0, 0));
-    ImGui::SetNextWindowSize(context.io->DisplaySize);
+    ImGui::SetNextWindowSize(imgui_io->DisplaySize);
     ImGui::Begin("Main", nullptr,
         ImGuiWindowFlags_NoDecoration |
         ImGuiWindowFlags_NoMove |
@@ -239,7 +235,7 @@ ImFont* MainUI::add_font(const uint8_t* data, const size_t data_len,
     ImFontConfig config;
     config.FontDataOwnedByAtlas = false;
 
-    auto& Fonts = context.io->Fonts;
+    auto& Fonts = imgui_io->Fonts;
     return Fonts->AddFontFromMemoryTTF(ptr_data, _data_len, size, &config);
 }
 
@@ -264,7 +260,7 @@ void MainUI::draw_content()
 
     // Text: Title
     const bool heading_font_pushed = set_font(
-        state.font_names[state.selected_font], AppState::e_font_type::H2);
+        state.font_names[state.selected_font], UiState::e_font_type::H2);
     ImGui::Text("ImGui C++ Starter");
     if (heading_font_pushed)
     {   ImGui::PopFont();   }
@@ -276,15 +272,15 @@ void MainUI::draw_content()
 
     // Button: Connect
     if (ImGui::Button("Connect"))
-    {   state.connect_requested = true;   }
+    {   application.request_connect();   }
 
     // Button: Disconnect
     ImGui::SameLine(0.0f, spacing);
     if (ImGui::Button("Disconnect"))
-    {   state.disconnect_requested = true;   }
+    {   application.request_disconnect();   }
 
     // Text: Status
-    ImGui::Text("Status: %s", state.status.c_str());
+    ImGui::Text("Status: %s", application.status().c_str());
 
     // Separator
     ImGui::Dummy(ImVec2(0, 10));
@@ -361,11 +357,11 @@ void MainUI::draw_footbar()
 
     // Text: Status
     ImGui::SetCursorPos(ImVec2(pad, y));
-    ImGui::Text("Status: %s", state.status.c_str());
+    ImGui::Text("Status: %s", application.status().c_str());
 
     // Text: Project Info
     state.footbar_right_text =
-        std::string(context.project_info->PROJECT_VERSION);
+        std::string(application.project_version());
     bool show_fps = false;
     if (show_fps)
     {
@@ -388,8 +384,8 @@ void MainUI::draw_footbar()
 
 void MainUI::draw_exit_popup()
 {
-    using e_font_type = AppState::e_font_type;
-    ImGuiIO& io = *(context.io);
+    using e_font_type = UiState::e_font_type;
+    ImGuiIO& io = *imgui_io;
 
     if (state.exit_request)
     {
@@ -440,7 +436,7 @@ void MainUI::draw_exit_popup()
         ImGui::SetCursorPosX((ImGui::GetWindowWidth() - total) * 0.5f);
         if (ImGui::Button("Exit", button_size))
         {
-            state.running = false;
+            application.quit();
             ImGui::CloseCurrentPopup();
         }
 
@@ -455,7 +451,7 @@ void MainUI::draw_exit_popup()
 
 void MainUI::change_theme()
 {
-    using e_theme = AppState::e_theme;
+    using e_theme = UiState::e_theme;
 
     uint32_t theme = static_cast<uint32_t>(state.theme);
     theme = (theme + 1U) % state.NUM_THEMES;

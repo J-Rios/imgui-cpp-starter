@@ -1,34 +1,23 @@
 /**
  * @file    ui_main.h
- * @date    2026-01-01
- * @version 1.0.0
  * @brief   Main UI class definition file.
- * @details This component defines the application main UI to be shown.
- * @note    Don't mix app logic and UI, any app logic related code shall be
- *          added to the "core" components.
+ * @details This component defines the application main UI to be shown with
+ *          Dear ImGui. It reads the functional core state and calls core
+ *          actions; the core does not know about this class.
  */
+
+#pragma once
 
 /*****************************************************************************/
 
 /* Libraries */
 
-// Class Interface
-#include "ui_interface.h"
+// ImGui Libraries
+#include "imgui.h"
 
 // Auxiliary Libraries
-#include "app_data.h"
-
-/*****************************************************************************/
-
-/* Factory Simple */
-
-/**
- * @brief Create a Main UI object.
- * @param app_context Application Context Data.
- * @param app_state Application State Data.
- * @return IUI* Created abstract UI object.
- */
-IUI* CreateMainUI(AppContext& app_context, AppState& app_state);
+#include "application.h"
+#include "ui_state.h"
 
 /*****************************************************************************/
 
@@ -37,28 +26,26 @@ IUI* CreateMainUI(AppContext& app_context, AppState& app_state);
 /**
  * @brief Main UI to draw.
  */
-class MainUI : public IUI
+class MainUI
 {
     public:
 
     /**
      * @brief Construct the main UI.
-     * @param _context Application context data.
-     * @param _state Application state data.
+     * @param app Application functional core.
      */
-    MainUI(AppContext& app_context, AppState& app_state) :
-        context{app_context}, state{app_state} {}
+    explicit MainUI(Application& app) :
+        application{app} {}
 
     /**
      * @brief Setup the main UI.
      */
-    void setup() override;
+    void setup();
 
     /**
      * @brief Draw the main UI.
-     * @param ctx Application data context.
      */
-    void draw() override;
+    void draw();
 
     /*************************************************************************/
 
@@ -67,14 +54,20 @@ class MainUI : public IUI
     private:
 
     /**
-     * @brief Reference to Application Context Data.
+     * @brief Reference to the Application functional core.
      */
-    AppContext& context;
+    Application& application;
 
     /**
-     * @brief Reference to Application State Data.
+     * @brief Presentation state of this UI.
      */
-    AppState& state;
+    UiState state;
+
+    /**
+     * @brief Dear ImGui IO and style pointers.
+     */
+    ImGuiIO* imgui_io = nullptr;
+    ImGuiStyle* style = nullptr;
 
     /*************************************************************************/
 
@@ -96,15 +89,7 @@ class MainUI : public IUI
      * @return true Font set successfully.
      * @return false Font not found.
      */
-    bool set_font(const char* name, const AppState::e_font_type type);
-
-    /**
-     * @brief Pop the current font to restore the previous one.
-     * @note This method must be called after set_font() to restore the
-     * previous font. Otherwise, the font stack will be corrupted and the
-     * application will not render text correctly.
-     */
-    void pop_font();
+    bool set_font(const char* name, const UiState::e_font_type type);
 
     /**
      * @brief Draw Main UI Content region.

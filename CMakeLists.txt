@@ -42,14 +42,24 @@ option(BUILD_STATIC
     "Link statically instead of dynamically (SDL unsupported)" OFF
 )
 
+# Build the UI frontend and the application executable
+option(BUILD_UI
+    "Build the UI frontend and the application (needs graphics libraries)" ON
+)
+
+# Build the core unit tests
+option(BUILD_TESTS "Build the core unit tests" ON)
+
 ###############################################################################
 
 ### Check For Required Tools ###
 
-# Mandatory required tools
-find_package(OpenGL REQUIRED)
-if(TARGET_PLATFORM STREQUAL "Linux")
-    find_package(X11 REQUIRED)
+# Mandatory required tools (only needed by the UI frontend)
+if(BUILD_UI)
+    find_package(OpenGL REQUIRED)
+    if(TARGET_PLATFORM STREQUAL "Linux")
+        find_package(X11 REQUIRED)
+    endif()
 endif()
 
 ###############################################################################
@@ -159,7 +169,9 @@ endif()
 message(STATUS "Version:         ${VERSION}")
 
 # Imgui Backend
-if(IMGUI_BACKEND STREQUAL "SDL")
+if(NOT BUILD_UI)
+    message(STATUS "UI:              Disabled (core only)")
+elseif(IMGUI_BACKEND STREQUAL "SDL")
     message(STATUS "ImGui Backend: SDL2 + OpenGL3")
 elseif(IMGUI_BACKEND STREQUAL "GLFW")
     message(STATUS "Imgui Backend: GLFW + OpenGL3")
@@ -190,11 +202,37 @@ include(CMakeDeps.cmake)
 
 ### Fonts Assets Build ###
 
-include(build_fonts.cmake)
+if(BUILD_UI)
+    include(build_fonts.cmake)
+endif()
+
+###############################################################################
+
+### Core and UI Components ###
+
+# Components used by every build, with or without a UI
+add_subdirectory(src/project_info)
+add_subdirectory(src/core)
+
+# UI frontend (Dear ImGui) and the official Dear ImGui demo
+if(BUILD_UI)
+    add_subdirectory(src/ui/imgui)
+    add_subdirectory(src/ui/imgui_demo)
+endif()
+
+# Core unit tests (no UI dependencies)
+if(BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(test)
+endif()
 
 ###############################################################################
 
 ### Build Target ###
+
+if(NOT BUILD_UI)
+    return()
+endif()
 
 # Sources files
 set(SRC_FILES
@@ -210,19 +248,11 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE ${COMPILE_DEFS})
 # Add headers directories
 target_include_directories(${PROJECT_NAME} PUBLIC ${DIR_INC})
 
-# Add subdirectories
-add_subdirectory(src/imgui_app)
-add_subdirectory(src/imgui_demo)
-add_subdirectory(src/project_info)
-# ...
-
 # Libraries for linkage (-lLIBRARY)
 target_link_libraries(${PROJECT_NAME}
-    assets_font
-    imgui
-    imgui_app
+    core
+    ui_imgui
     imgui_demo
-    project_info
 )
 if(TARGET_PLATFORM STREQUAL "Mingw" OR TARGET_PLATFORM STREQUAL "Windows")
     target_link_libraries(${PROJECT_NAME}
